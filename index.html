@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IPU SGPA Predictor</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 40px auto;
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    p {
+      text-align: center;
+      color: #555;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 25px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background: #0b5ed7;
+      color: white;
+    }
+    input {
+      width: 70px;
+      padding: 6px;
+      text-align: center;
+    }
+    input[readonly] {
+      background: #e9ecef;
+      border: none;
+    }
+    .btn {
+      display: block;
+      margin: 30px auto;
+      padding: 12px 25px;
+      background: #198754;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: #157347;
+    }
+    .result {
+      text-align: center;
+      font-size: 22px;
+      margin-top: 20px;
+      font-weight: bold;
+    }
+    select {
+      padding: 6px;
+      border-radius: 5px;
+    }
+
+    select, input {
+      border: 1px solid #ccc;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: #0b5ed7;
+    }
+
+    th {
+      font-size: 14px;
+    }
+
+    td {
+      font-size: 14px;
+    }
+
+    label {
+      margin-right: 10px;
+    }
+
+    .performance-box {
+      display: inline-flex;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .perf {
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-size: 13px;
+      background: #f8f9fa;
+    }
+
+    .perf.active {
+      background: #0b5ed7;
+      color: white;
+      border-color: #0b5ed7;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>IPU SGPA Predictor</h1>
+    <p>Predict your SGPA using internal marks and end‑semester performance (IPU‑accurate).</p>
+
+    <div style="text-align:center; margin:20px 0;">
+      <label><b>Student:</b></label>
+      <select id="studentPreset" onchange="loadStudentPreset()">
+        <option value="custom">Custom Student</option>
+        <option value="arshdeep">Arshdeep Singh</option>
+        <option value="bharti">Bharti Bhatti</option>
+        <option value="bhavit">Bhavit Anand</option>
+        <option value="harasis">Harasis Singh Lamba</option>
+        <option value="kanishka">Kanishka Narang</option>
+        <option value="shagun">Shagun Chadha</option>
+        <option value="sumit">Sumit Bhatt</option>
+        <option value="vansh">Vansh Bahl</option>
+        <option value="vinayak">Vinayak Gupta</option>
+      </select>
+    </div>
+
+    <div style="text-align:center; margin:15px 0;">
+      <label><b>Overall End-Sem Performance:</b></label>
+      <select id="globalPerformance" onchange="applyGlobalPerformance()">
+        <option value="">-- Select --</option>
+        <option value="1">1 – Very Poor</option>
+        <option value="2">2 – Poor</option>
+        <option value="3">3 – Average</option>
+        <option value="4">4 – Good</option>
+        <option value="5">5 – Excellent</option>
+      </select>
+    </div>
+
+    <table>
+      <tr>
+        <th>Paper ID</th>
+        <th>Subject (Credits)</th>
+        <th>Internal</th>
+        <th>External</th>
+        <th>Total</th>
+        <th>Grade</th>
+      </tr>
+
+      <!-- THEORY SUBJECTS -->
+      <tr>
+        <td>ES-201</td>
+        <td>Computational Methods (4)</td>
+        <td><input id="int1" type="number" min="0" max="40"></td>
+        <td>
+          <div class="performance-box">
+            <div class="perf" onclick="selectPerf(this, 1, 'ext1')">1 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 2, 'ext1')">2 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 3, 'ext1')">3 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 4, 'ext1')">4 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 5, 'ext1')">5 ⭐</div>
+          </div>
+          <input id="ext1" type="number" min="0" max="60">
+        </td>
+        <td><input id="tot1" readonly></td>
+        <td id="gr1"></td>
+      </tr>
+
+      <tr>
+        <td>CIC-205</td>
+        <td>Discrete Mathematics (4)</td>
+        <td><input id="int2" type="number" min="0" max="40"></td>
+        <td>
+          <div class="performance-box">
+            <div class="perf" onclick="selectPerf(this, 1, 'ext2')">1 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 2, 'ext2')">2 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 3, 'ext2')">3 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 4, 'ext2')">4 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 5, 'ext2')">5 ⭐</div>
+          </div>
+          <input id="ext2" type="number" min="0" max="60">
+        </td>
+        <td><input id="tot2" readonly></td>
+        <td id="gr2"></td>
+      </tr>
+
+      <tr>
+        <td>ECC-207</td>
+        <td>Digital Logic & Computer Design (4)</td>
+        <td><input id="int3" type="number" min="0" max="40"></td>
+        <td>
+          <div class="performance-box">
+            <div class="perf" onclick="selectPerf(this, 1, 'ext3')">1 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 2, 'ext3')">2 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 3, 'ext3')">3 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 4, 'ext3')">4 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 5, 'ext3')">5 ⭐</div>
+          </div>
+          <input id="ext3" type="number" min="0" max="60">
+        </td>
+        <td><input id="tot3" readonly></td>
+        <td id="gr3"></td>
+      </tr>
+
+      <tr>
+        <td>CIC-209</td>
+        <td>Data Structures (4)</td>
+        <td><input id="int4" type="number" min="0" max="40"></td>
+        <td>
+          <div class="performance-box">
+            <div class="perf" onclick="selectPerf(this, 1, 'ext4')">1 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 2, 'ext4')">2 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 3, 'ext4')">3 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 4, 'ext4')">4 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 5, 'ext4')">5 ⭐</div>
+          </div>
+          <input id="ext4" type="number" min="0" max="60">
+        </td>
+        <td><input id="tot4" readonly></td>
+        <td id="gr4"></td>
+      </tr>
+
+      <tr>
+        <td>CIC-211</td>
+        <td>OOP using C++ (4)</td>
+        <td><input id="int5" type="number" min="0" max="40"></td>
+        <td>
+          <div class="performance-box">
+            <div class="perf" onclick="selectPerf(this, 1, 'ext5')">1 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 2, 'ext5')">2 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 3, 'ext5')">3 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 4, 'ext5')">4 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 5, 'ext5')">5 ⭐</div>
+          </div>
+          <input id="ext5" type="number" min="0" max="60">
+        </td>
+        <td><input id="tot5" readonly></td>
+        <td id="gr5"></td>
+      </tr>
+
+      <!-- GENERAL SUBJECT -->
+      <tr>
+  <td>HS-203</td>
+  <td>Indian Knowledge System (2)</td>
+  <td><input id="int6" type="number" readonly></td>
+  <td><input id="ext6" type="number" readonly></td>
+  <td><input id="tot6" readonly></td>
+  <td id="gr6"></td>
+</tr>
+
+      <!-- LAB SUBJECTS (SEPARATE) -->
+      <tr>
+        <td>ES-251</td>
+        <td>Computational Methods Lab (1)</td>
+        <td><input id="int7" type="number" min="0" max="40"></td>
+        <td>
+          <div class="performance-box">
+            <div class="perf" onclick="selectPerf(this, 1, 'ext7')">1 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 2, 'ext7')">2 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 3, 'ext7')">3 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 4, 'ext7')">4 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 5, 'ext7')">5 ⭐</div>
+          </div>
+          <input id="ext7" type="number" min="0" max="60">
+        </td>
+        <td><input id="tot7" readonly></td>
+        <td id="gr7"></td>
+      </tr>
+
+      <tr>
+        <td>ECC-253</td>
+        <td>DL & Computer Design Lab (1)</td>
+        <td><input id="int8" type="number" min="0" max="40"></td>
+        <td>
+          <div class="performance-box">
+            <div class="perf" onclick="selectPerf(this, 1, 'ext8')">1 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 2, 'ext8')">2 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 3, 'ext8')">3 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 4, 'ext8')">4 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 5, 'ext8')">5 ⭐</div>
+          </div>
+          <input id="ext8" type="number" min="0" max="60">
+        </td>
+        <td><input id="tot8" readonly></td>
+        <td id="gr8"></td>
+      </tr>
+
+      <tr>
+        <td>CIC-255</td>
+        <td>Data Structures Lab (1)</td>
+        <td><input id="int9" type="number" min="0" max="40"></td>
+        <td>
+          <div class="performance-box">
+            <div class="perf" onclick="selectPerf(this, 1, 'ext9')">1 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 2, 'ext9')">2 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 3, 'ext9')">3 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 4, 'ext9')">4 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 5, 'ext9')">5 ⭐</div>
+          </div>
+          <input id="ext9" type="number" min="0" max="60">
+        </td>
+        <td><input id="tot9" readonly></td>
+        <td id="gr9"></td>
+      </tr>
+
+      <tr>
+        <td>CIC-257</td>
+        <td>OOP using C++ Lab (1)</td>
+        <td><input id="int10" type="number" min="0" max="40"></td>
+        <td>
+          <div class="performance-box">
+            <div class="perf" onclick="selectPerf(this, 1, 'ext10')">1 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 2, 'ext10')">2 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 3, 'ext10')">3 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 4, 'ext10')">4 ⭐</div>
+            <div class="perf" onclick="selectPerf(this, 5, 'ext10')">5 ⭐</div>
+          </div>
+          <input id="ext10" type="number" min="0" max="60">
+        </td>
+        <td><input id="tot10" readonly></td>
+        <td id="gr10"></td>
+      </tr>
+
+    </table>
+
+    <button class="btn" onclick="calculateSGPA()">Calculate SGPA</button>
+    <div class="result" id="result"></div>
+    <div id="cgpaBox" style="display:none; text-align:center; margin-top:20px;">
+      <div style="margin-bottom:10px;">
+        <label><b>Previous CGPA:</b></label>
+        <input id="prevCGPA" type="number" step="0.01" min="0" max="10" style="width:90px;">
+      </div>
+      <div style="margin-bottom:10px;">
+        <label><b>Completed Semesters:</b></label>
+        <input id="prevSems" type="number" min="0" max="8" style="width:70px;">
+      </div>
+      <button class="btn" onclick="calculateCGPA()">Calculate Estimated CGPA</button>
+      <div class="result" id="cgpaResult"></div>
+    </div>
+    <p style="text-align:center; font-size:13px; color:#777; margin-top:30px;">
+      Built & designed by <b>Vansh Bahl</b>
+    </p>
+  </div>
+
+<script>
+const studentInternals = {
+  vansh:   [32,31,32,32,28,92,30,30,30,31],
+  vinayak:[40,33,32,32,32,93,38,39,36,33],
+  arshdeep:[32,28,28,32,29,89,32,28,31,28],
+  sumit:  [32,30,28,36,28,93,33,29,31,29],
+  kanishka:[40,40,39,39,39,100,40,39,39,40],
+  bhavit: [40,40,35,37,36,97,40,40,39,34],
+  harasis:[38,36,39,36,37,93,35,35,36,34],
+  bharti: [31,35,28,32,29,92,33,30,33,30],
+  shagun: [32,35,28,38,32,89,36,36,38,34]
+};
+
+function loadStudentPreset() {
+  const key = document.getElementById("studentPreset").value;
+
+  // Custom student → clear all internals
+  if (key === "custom") {
+    for (let i = 1; i <= 10; i++) {
+      const el = document.getElementById("int" + i);
+      if (!el) continue;
+
+      el.value = "";
+
+      // Allow HS-203 editing in custom mode
+      if (i === 6) {
+        el.removeAttribute("readonly");
+      }
+    }
+    document.getElementById("result").innerText = "";
+    return;
+  }
+
+  if (!studentInternals[key]) return;
+
+  const values = studentInternals[key];
+  for (let i = 0; i < values.length; i++) {
+    const el = document.getElementById("int" + (i + 1));
+    if (!el) continue;
+
+    el.value = values[i];
+
+    // Lock HS-203 for preset students
+    if (i + 1 === 6) {
+      el.setAttribute("readonly", true);
+    }
+  }
+
+  document.getElementById("result").innerText = "";
+}
+
+const performanceMap = {
+  1: { min: 20, max: 29 }, // very poor
+  2: { min: 30, max: 39 }, // poor
+  3: { min: 40, max: 49 }, // average
+  4: { min: 50, max: 54 }, // good
+  5: { min: 55, max: 60 }  // excellent
+};
+
+function randomInRange(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function applyGlobalPerformance() {
+  const level = document.getElementById("globalPerformance").value;
+  if (!level || !performanceMap[level]) return;
+
+  for (let i = 1; i <= 10; i++) {
+    const ext = document.getElementById("ext" + i);
+    if (ext && !ext.hasAttribute("readonly")) {
+      const range = performanceMap[level];
+      ext.value = randomInRange(range.min, range.max);
+    }
+  }
+
+  document.getElementById("result").innerText = "";
+}
+
+function applySubjectPerformance(selectEl, extId) {
+  const level = selectEl.value;
+  if (!level || !performanceMap[level]) return;
+
+  const ext = document.getElementById(extId);
+  if (!ext || ext.hasAttribute("readonly")) return;
+
+  const range = performanceMap[level];
+  ext.value = randomInRange(range.min, range.max);
+
+  document.getElementById("result").innerText = "";
+}
+
+function selectPerf(el, level, extId) {
+  const box = el.parentElement;
+  [...box.children].forEach(b => b.classList.remove("active"));
+  el.classList.add("active");
+
+  if (!performanceMap[level]) return;
+
+  const ext = document.getElementById(extId);
+  if (!ext || ext.hasAttribute("readonly")) return;
+
+  const range = performanceMap[level];
+  ext.value = randomInRange(range.min, range.max);
+
+  document.getElementById("result").innerText = "";
+}
+
+function gradePoint(marks) {
+  if (marks >= 90) return { g: 'O', p: 10 };
+  if (marks >= 75) return { g: 'A+', p: 9 };
+  if (marks >= 65) return { g: 'A', p: 8 };
+  if (marks >= 55) return { g: 'B+', p: 7 };
+  if (marks >= 50) return { g: 'B', p: 6 };
+  if (marks >= 45) return { g: 'C', p: 5 };
+  if (marks >= 40) return { g: 'P', p: 4 };
+  return { g: 'F', p: 0 };
+}
+
+function calculateSGPA() {
+  const subjects = [
+    { int:'int1',  ext:'ext1',  tot:'tot1',  gr:'gr1',  cr:4 },
+    { int:'int2',  ext:'ext2',  tot:'tot2',  gr:'gr2',  cr:4 },
+    { int:'int3',  ext:'ext3',  tot:'tot3',  gr:'gr3',  cr:4 },
+    { int:'int4',  ext:'ext4',  tot:'tot4',  gr:'gr4',  cr:4 },
+    { int:'int5',  ext:'ext5',  tot:'tot5',  gr:'gr5',  cr:4 },
+    // HS‑203 (no external)
+    { int:'int6',  ext:'ext6',  tot:'tot6',  gr:'gr6',  cr:2 },
+    // Labs (each separate, correct externals)
+    { int:'int7',  ext:'ext7',  tot:'tot7',  gr:'gr7',  cr:1 },
+    { int:'int8',  ext:'ext8',  tot:'tot8',  gr:'gr8',  cr:1 },
+    { int:'int9',  ext:'ext9',  tot:'tot9',  gr:'gr9',  cr:1 },
+    { int:'int10', ext:'ext10', tot:'tot10', gr:'gr10', cr:1 }
+  ];
+
+  let totalCredits = 0;
+  let weightedSum = 0;
+
+  subjects.forEach(s => {
+    const internal = parseInt(document.getElementById(s.int).value) || 0;
+    const external = parseInt(document.getElementById(s.ext).value) || 0;
+    const total = internal + external;
+
+    document.getElementById(s.tot).value = total;
+
+    const gp = gradePoint(total);
+    document.getElementById(s.gr).innerText = gp.g;
+
+    weightedSum += gp.p * s.cr;
+    totalCredits += s.cr;
+  });
+
+  const sgpa = (weightedSum / totalCredits).toFixed(2);
+  document.getElementById("result").innerText = "Predicted SGPA: " + sgpa;
+
+  // Show CGPA calculation box after SGPA is calculated
+  document.getElementById("cgpaBox").style.display = "block";
+  document.getElementById("cgpaResult").innerText = "";
+}
+
+function calculateCGPA() {
+  const sgpaText = document.getElementById("result").innerText;
+  if (!sgpaText.includes(":")) return;
+
+  const currentSGPA = parseFloat(sgpaText.split(":")[1]);
+  const prevCGPA = parseFloat(document.getElementById("prevCGPA").value);
+  const prevSems = parseInt(document.getElementById("prevSems").value);
+
+  if (isNaN(prevCGPA) || isNaN(prevSems)) {
+    alert("Please enter valid previous CGPA and completed semesters.");
+    return;
+  }
+
+  const newCGPA =
+    ((prevCGPA * prevSems) + currentSGPA) / (prevSems + 1);
+
+  document.getElementById("cgpaResult").innerText =
+    "Estimated CGPA: " + newCGPA.toFixed(2);
+}
+</script>
+</body>
+</html>
